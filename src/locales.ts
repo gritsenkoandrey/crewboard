@@ -63,6 +63,8 @@ export const ru = {
   "Click to rename": "Нажмите, чтобы переименовать",
   "Source folder for the agent": "Папка кода для агента",
   "Sources: ": "Исходники: ",
+  "Open source folder": "Открыть папку",
+  "Source folder is unavailable. Choose it again.": "Папка исходников недоступна. Выбери её заново.",
   "Sources not selected": "Исходники не выбраны",
   "Project sections": "Разделы проекта",
   "Board": "Доска",

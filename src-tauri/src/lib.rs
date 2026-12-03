@@ -130,6 +130,7 @@ pub fn run() {
             agents::create_participant,
             agents::get_source_dir,
             agents::set_source_dir,
+            agents::open_source_dir,
             agents::release_task,
             get_data_dir,
             set_data_dir,

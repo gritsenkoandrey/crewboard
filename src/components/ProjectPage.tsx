@@ -5,7 +5,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Project } from "../types";
-import { getSourceDir, setSourceDir, pickFolder, documentRevisions, linkDocument, unlinkDocument, pickMarkdown, listDocuments, createDocument, renameDocument, reorderDocuments, deleteDocument, type ProjectDocument } from "../api";
+import { getSourceDir, openSourceDir, setSourceDir, pickFolder, documentRevisions, linkDocument, unlinkDocument, pickMarkdown, listDocuments, createDocument, renameDocument, reorderDocuments, deleteDocument, type ProjectDocument } from "../api";
 import Board from "./Board";
 import Docs, { type DocsHandle } from "./Docs";
 import InlineInput from "./InlineInput";
@@ -193,10 +193,26 @@ export default function ProjectPage({ project, onBack, onRename, onChangeCover, 
           )}
           <div className="project-source">
             <span className="muted small" title={sourceDir ?? t("Source folder for the agent")}>{sourceDir ? t("Sources: ") + sourceDir : t("Sources not selected")}</span>
-            <button className="link-btn" disabled={busy} onClick={() => void run(async () => {
-              const path = await pickFolder(sourceDir ?? undefined);
-              if (path) setSourceDirState(await setSourceDir(project.id, path));
-            })}>{sourceDir ? t("Change") : t("Choose folder")}</button>
+            {sourceDir && (
+              <button type="button" className="icon-btn" disabled={busy}
+                title={t("Open source folder")} aria-label={t("Open source folder")}
+                onClick={() => void run(async () => {
+                  try {
+                    await openSourceDir(project.id);
+                  } catch (error) {
+                    if (error === "Source folder not found" || error === "Source folder not selected") {
+                      throw t("Source folder is unavailable. Choose it again.");
+                    }
+                    throw error;
+                  }
+                })}><Icon name="folder" /></button>
+            )}
+            <button type="button" className={sourceDir ? "icon-btn" : "link-btn"} disabled={busy}
+              title={sourceDir ? t("Change") : undefined} aria-label={sourceDir ? t("Change") : undefined}
+              onClick={() => void run(async () => {
+                const path = await pickFolder(sourceDir ?? undefined);
+                if (path) setSourceDirState(await setSourceDir(project.id, path));
+              })}>{sourceDir ? <Icon name="edit" /> : t("Choose folder")}</button>
           </div>
           <div className="document-tabs-row">
             <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[horizontalTabDrag]}

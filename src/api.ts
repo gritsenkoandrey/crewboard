@@ -110,5 +110,6 @@ export async function pickMarkdown(): Promise<string | null> {
 export function getParticipants(): Promise<Participant[]> { return invoke("get_participants"); }
 export function createParticipant(name: string, kind: string): Promise<Participant[]> { return invoke("create_participant", { name, kind }); }
 export function getSourceDir(id: string): Promise<string | null> { return invoke("get_source_dir", { id }); }
+export function openSourceDir(id: string): Promise<void> { return invoke("open_source_dir", { id }); }
 export function setSourceDir(id: string, path: string | null): Promise<string | null> { return invoke("set_source_dir", { id, path }); }
 export function releaseTask(id: string, taskId: string): Promise<Board> { return invoke("release_task", { id, taskId }); }

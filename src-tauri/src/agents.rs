@@ -5,6 +5,7 @@ use std::path::{Path,PathBuf};
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::AppHandle;
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Clone,Serialize,Deserialize,Debug)]
 #[serde(rename_all="camelCase")]
@@ -59,6 +60,44 @@ pub fn create_participant(app:AppHandle,name:String,kind:String)->CmdResult<Vec<
 pub fn get_source_dir(app:AppHandle,id:String)->CmdResult<Option<String>>{source(&crate::projects::project_dir(&app,&id)?)}
 #[tauri::command]
 pub fn set_source_dir(app:AppHandle,id:String,path:Option<String>)->CmdResult<Option<String>>{set_source(&crate::projects::project_dir(&app,&id)?,path)}
+fn openable_source_directory(source: Option<String>) -> CmdResult<String> {
+    let source = source.ok_or_else(|| "Source folder not selected".to_owned())?;
+    let path = Path::new(&source);
+    if !path.is_absolute() || !path.is_dir() {
+        return Err("Source folder not found".into());
+    }
+    Ok(source)
+}
+
+#[tauri::command]
+pub fn open_source_dir(app: AppHandle, id: String) -> CmdResult<()> {
+    let project = crate::projects::project_dir(&app, &id)?;
+    let directory = openable_source_directory(source(&project)?)?;
+    app.opener()
+        .open_path(directory, None::<&str>)
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod source_open_tests {
+    use super::*;
+
+    #[test]
+    fn only_existing_absolute_directories_can_be_opened() {
+        let directory = std::env::current_dir().unwrap().to_string_lossy().into_owned();
+        assert_eq!(openable_source_directory(Some(directory.clone())), Ok(directory));
+
+        let executable = std::env::current_exe().unwrap();
+        for path in [PathBuf::from("."), executable.clone(), executable.join("missing")] {
+            assert_eq!(
+                openable_source_directory(Some(path.to_string_lossy().into_owned())),
+                Err("Source folder not found".into()),
+            );
+        }
+        assert_eq!(openable_source_directory(None), Err("Source folder not selected".into()));
+    }
+}
+
 #[tauri::command]
 pub fn release_task(app:AppHandle,id:String,task_id:String)->CmdResult<board::Board>{
     let dir=crate::projects::project_dir(&app,&id)?;
