@@ -7,6 +7,7 @@ import { handleMarkdownClick, renderMarkdown } from "../markdown";
 import { registerFlusher, trackSave } from "../saveTracker";
 import ConfirmDialog from "./ConfirmDialog";
 import MarkdownEditor from "./MarkdownEditor";
+import DocumentReadingPane from "./DocumentReadingPane";
 
 type Mode = "view" | "split" | "edit";
 type SaveStatus = "saved" | "pending" | "saving" | "error";
@@ -44,6 +45,7 @@ const Docs = forwardRef<DocsHandle, { projectId: string; documentId: string; onS
   onSeenRef.current = onSeen;
   const [dir, setDir] = useState("");
   const [mode, setModeState] = useState<Mode>(loadMode);
+  const [outlineControls, setOutlineControls] = useState<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [error, setError] = useState<string | null>(null);
 
@@ -174,6 +176,7 @@ const Docs = forwardRef<DocsHandle, { projectId: string; documentId: string; onS
           {status === "saving" && t("Saving…")}
           {status === "error" && t("Not saved")}
         </span>
+        {mode === "view" && !isEmpty && <div className="docs-outline-controls" ref={setOutlineControls} />}
       </div>
 
       {externalUpdate && !hasConflict && <div className="document-update-notice" role="status">
@@ -205,7 +208,9 @@ const Docs = forwardRef<DocsHandle, { projectId: string; documentId: string; onS
             <MarkdownEditor key={documentId + ":" + editorVersion} initialText={text} onChange={onChange} onSave={flush} />
           </div>
         )}
-        {mode !== "edit" && (
+        {mode === "view" && !isEmpty ? (
+          <DocumentReadingPane html={html} outlineControls={outlineControls} onLinkClick={(e) => handleMarkdownClick(e, setError)} />
+        ) : mode !== "edit" && (
           <div className="docs-pane preview-pane">
             {isEmpty ? (
               <div className="docs-empty muted">

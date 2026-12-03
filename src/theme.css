@@ -249,6 +249,70 @@ button:disabled { opacity: 0.45; cursor: default; }
   .label-manager .label-row { column-gap: 4px; }
 }
 
+
+.docs-toolbar > .save-status { margin-inline-start: auto; }
+.docs-outline-controls:not(:empty) { margin-inline-start: 8px; }
+.document-outline-toggle[aria-expanded="true"] { color: var(--accent-text); }
+
+/* The reading area and its contents panel scroll independently. */
+.document-reading {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.document-reading.with-outline { grid-template-columns: minmax(0, 1fr) clamp(168px, 23%, 228px); }
+.document-outline {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-start: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.document-outline[hidden] { display: none; }
+.document-outline-title {
+  flex-shrink: 0;
+  padding: 12px 12px 8px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.document-outline-list { min-height: 0; overflow: auto; margin: 0; padding: 0 6px 8px; list-style: none; }
+.document-outline-link {
+  display: block;
+  width: 100%;
+  border: none;
+  border-inline-start: 2px solid transparent;
+  border-radius: 3px;
+  padding: 5px 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.document-outline-link:hover { background: var(--hover); color: var(--text); }
+.document-outline-link:focus-visible { outline-offset: -2px; }
+.document-outline-link[aria-current] {
+  border-inline-start-color: var(--accent);
+  background: var(--active-bg);
+  color: var(--accent-text);
+}
+@media (max-width: 720px) {
+  .document-reading.with-outline { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .document-outline {
+    grid-row: 1;
+    max-height: 130px;
+    border-inline-start: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
 /* Per-project Markdown document tabs */
 .project-header-main { min-width: 0; }
 .document-tabs-row { display: flex; align-items: center; min-width: 0; gap: 6px; }
