@@ -3,13 +3,9 @@ import DOMPurify from "dompurify";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { MouseEvent } from "react";
+import { resolveMarkdownImagePath } from "./markdownImagePath";
 
 const md = new MarkdownIt({ html: true, linkify: true, breaks: false });
-
-/** The link targets an external site or email address rather than a file next to the document. */
-export function isExternalUrl(url: string): boolean {
-  return /^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[a-z]:[\\/]/i.test(url);
-}
 
 /**
  * Click handler for rendered Markdown. Do not open links inside the application
@@ -25,40 +21,17 @@ export function handleMarkdownClick(e: MouseEvent, onError: (message: string) =>
   }
 }
 
-/** Joins a folder and a relative path, resolving `.` and `..`. */
-function resolvePath(baseDir: string, relative: string): string {
-  if (/^[a-z]:[\\/]/i.test(relative) || relative.startsWith("\\\\")) return relative;
-  const parts = baseDir.split(/[\\/]+/).filter(Boolean);
-  for (const part of relative.split(/[\\/]+/)) {
-    if (!part || part === ".") continue;
-    if (part === "..") parts.length > 1 && parts.pop();
-    else parts.push(part);
-  }
-  return parts.join("\\");
-}
-
-/**
- * Renders Markdown as safe HTML. Resolve relative image paths
- * (for example, `![](screens/menu.png)`) against the project folder.
- */
+/** Render the document and resolve local image paths relative to its own directory. */
 export function renderMarkdown(source: string, baseDir: string): string {
-  const env = {};
-  const tokens = md.parse(source, env);
-  for (const token of tokens) {
-    if (token.type !== "inline" || !token.children) continue;
-    for (const child of token.children) {
-      if (child.type !== "image") continue;
-      const src = child.attrGet("src");
-      if (typeof src === "string" && src && !isExternalUrl(src)) {
-        let path = src;
-        try {
-          path = decodeURI(src);
-        } catch {
-          // Invalid percent escape: leave the path unchanged.
-        }
-        child.attrSet("src", convertFileSrc(resolvePath(baseDir, path)));
-      }
-    }
+  const fragment = DOMPurify.sanitize(md.render(source), { RETURN_DOM_FRAGMENT: true });
+  for (const image of fragment.querySelectorAll("img[src]")) {
+    const src = image.getAttribute("src");
+    if (!src) continue;
+    const path = resolveMarkdownImagePath(baseDir, src);
+    // Only assign application-generated asset URLs, after sanitizing the document's HTML.
+    if (path) image.setAttribute("src", convertFileSrc(path));
   }
-  return DOMPurify.sanitize(md.renderer.render(tokens, md.options, env));
+  const template = document.createElement("template");
+  template.content.appendChild(fragment);
+  return template.innerHTML;
 }
