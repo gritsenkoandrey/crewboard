@@ -1357,12 +1357,18 @@ body {
   font-size: 13px;
 }
 
-/* Filters stay above the board's scroll area, so its scrollbar starts at the columns. */
+/* Keep the toolbar full width so the progress track aligns with the project divider. */
 .board-toolbar {
   flex-shrink: 0;
   z-index: 3;
-  padding: 20px 12px 12px 0;
+  padding: 20px 0 12px;
   background: var(--bg);
+}
+
+/* Retain the inset for filter controls, above the board's scroll area. */
+.board-toolbar > .board-filter-heading,
+.board-toolbar > .board-filters {
+  margin-inline-end: 12px;
 }
 
 .label-filter-title {

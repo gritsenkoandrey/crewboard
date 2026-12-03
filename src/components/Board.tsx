@@ -36,6 +36,7 @@ import InlineInput from "./InlineInput";
 import LabelFilter, { NO_LABEL } from "./LabelFilter";
 import AssigneeFilter, { NO_ASSIGNEE } from "./AssigneeFilter";
 import ReleaseFilter from "./ReleaseFilter";
+import { countReleaseTasks } from "../releaseProgress";
 import LabelManager from "./LabelManager";
 import ConfirmDialog from "./ConfirmDialog";
 import TaskArchive from "./TaskArchive";
@@ -315,6 +316,8 @@ export default function Board({ projectId, projectDir, actionsTarget }: { projec
   const releaseId = selectedRelease && releaseNames.has(selectedRelease) ? selectedRelease : null;
   const inRelease = (task: Task) => (task.releaseId ?? null) === releaseId;
   const allTasks = COLUMNS.flatMap((column) => current[column.id]);
+  const releaseTaskCounts = countReleaseTasks(current, releaseId);
+  const releaseTaskTotal = releaseTaskCounts.todo + releaseTaskCounts.inProgress + releaseTaskCounts.done;
 
   function confirmReleaseDeletion(release: Release) {
     const tasks = allTasks.filter((task) => task.releaseId === release.id);
@@ -631,6 +634,20 @@ export default function Board({ projectId, projectDir, actionsTarget }: { projec
         </div>
       )}
       <div className="board-toolbar">
+        <section className="release-progress" aria-label={releaseId === null ? t("Original board progress") : t("Release progress: {name}", { name: releaseNames.get(releaseId) ?? "" })}>
+          <div className="release-progress-track" aria-hidden="true">
+            {releaseTaskTotal > 0 && COLUMNS.map(({ id }) => releaseTaskCounts[id] > 0 && (
+              <span key={id} className={`release-progress-segment column-${id}`} style={{ flexGrow: releaseTaskCounts[id] }} />
+            ))}
+          </div>
+          {releaseTaskTotal === 0 ? <span>{t(releaseId === null ? "No tasks on the original board" : "No tasks in this release")}</span> : (
+            <ul className="release-progress-legend">
+              {COLUMNS.map(({ id, title }) => (
+                <li key={id} className={`column-${id}`}><span aria-hidden="true" />{t(title)}: <strong>{releaseTaskCounts[id]}</strong></li>
+              ))}
+            </ul>
+          )}
+        </section>
         <div className="board-filter-heading">
           <button type="button" className="board-filter-toggle" aria-expanded={filtersOpen} aria-controls={filtersId}
             title={t(filtersOpen ? "Hide filters" : "Show filters")} onClick={() => {
@@ -708,7 +725,7 @@ export default function Board({ projectId, projectDir, actionsTarget }: { projec
               title={t(column.title)}
               taskPrefix={current.taskPrefix}
               tasks={current[column.id].filter((task) => inRelease(task) && isVisible(task))}
-              total={current[column.id].filter((task) => inRelease(task) && !task.archived).length}
+              total={releaseTaskCounts[column.id]}
               labels={labels}
               participants={participants}
               onAdd={(title) => addTask(column.id, title)}

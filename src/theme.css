@@ -125,6 +125,17 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* Board archive */
 .board-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.release-progress { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+.release-progress-track { display: flex; width: 100%; height: 7px; overflow: hidden; border-radius: 999px; background: var(--border); }
+.release-progress-segment {
+  flex: 0 1 0;
+  min-width: 0;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--col-color) 76%, var(--bg)), var(--col-color));
+}
+.release-progress-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+.release-progress-legend li { display: flex; align-items: center; gap: 4px; background: none; }
+.release-progress-legend li > span { width: 6px; height: 6px; border-radius: 50%; background: var(--col-color); }
+.release-progress-legend strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .board-filter-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; min-width: 0; }
 .board-filter-toggle { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; min-height: 32px; padding: 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
 .board-filter-toggle:hover { color: var(--text); border-color: var(--border); background: var(--hover-soft); }
