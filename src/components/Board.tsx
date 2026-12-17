@@ -27,7 +27,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { getBoard, saveBoard, getParticipants, releaseTask, deleteRelease as removeRelease, deleteTask as removeTask, restoreDeletedTask } from "../api";
 import { stampBoard, taskCode, setTaskArchived } from "../taskMetadata";
 import { compareTaskNumbers, sortTasksByNumber } from "../taskOrdering";
-import { registerFlusher, trackSave } from "../saveTracker";
+import { registerFlusher, registerUnsavedCheck, trackSave } from "../saveTracker";
 import { loadViewPreferences, saveViewPreferences } from "../viewPreferences";
 import { recordTaskMove, undoTaskMove, type TaskMove } from "../taskMove";
 import { LabelPill, labelStyle, nextLabelColor } from "../labels";
@@ -151,9 +151,11 @@ export default function Board({ projectId, projectDir, actionsTarget }: { projec
       if (scrollRestored.current) saveViewPreferences(projectDir, scrollPosition.current);
     };
     const unregister = registerFlusher(save);
+    const unregisterCheck = registerUnsavedCheck(() => saveFailed.current);
     window.addEventListener("pagehide", save);
     return () => {
       unregister();
+      unregisterCheck();
       window.removeEventListener("pagehide", save);
       save();
     };

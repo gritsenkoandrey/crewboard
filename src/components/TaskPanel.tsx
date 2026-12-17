@@ -270,7 +270,7 @@ export default function TaskPanel({
                 <div className="agent-report-list">{[...task.reports!].reverse().map((report, index) => (
                   <article key={report.createdAt + ":" + index}>
                     <header className="muted small">{participants.find((p) => p.id === report.authorId)?.name ?? report.authorId} · {new Date(report.createdAt).toLocaleString(locale)} · {report.sessionId}</header>
-                    <div className="markdown" onClick={(e) => handleMarkdownClick(e, setError)} dangerouslySetInnerHTML={{ __html: renderMarkdown(report.text, projectDir) }} />
+                    <div className="markdown" onClick={(e) => handleMarkdownClick(e, setError)} onAuxClick={(e) => handleMarkdownClick(e, setError)} dangerouslySetInnerHTML={{ __html: renderMarkdown(report.text, projectDir) }} />
                   </article>
                 ))}</div>
               </details>}
@@ -343,6 +343,7 @@ export default function TaskPanel({
                     className="markdown panel-preview"
                     title={t("Double-click to edit")}
                     onClick={(e) => handleMarkdownClick(e, setError)}
+                    onAuxClick={(e) => handleMarkdownClick(e, setError)}
                     onDoubleClick={() => setEditing(true)}
                     dangerouslySetInnerHTML={{ __html: html }}
                   />

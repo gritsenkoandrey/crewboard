@@ -103,7 +103,7 @@ export default function DocumentReadingPane({ html, onLinkClick, outlineControls
         outlineControls,
       )}
       <div className="docs-pane preview-pane" ref={scroll}>
-        <article className="markdown" ref={article} onClick={onLinkClick} dangerouslySetInnerHTML={markup} />
+        <article className="markdown" ref={article} onClick={onLinkClick} onAuxClick={onLinkClick} dangerouslySetInnerHTML={markup} />
       </div>
       {canShowOutline && (
         <nav id={outlineId} className="document-outline" aria-label={t("Contents")} hidden={!showOutline}>

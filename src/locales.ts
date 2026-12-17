@@ -249,6 +249,9 @@ export const ru = {
   "New participant": "Новый исполнитель",
   "Participant type": "Тип исполнителя",
   "Assigning a task does not start an agent. Send the instructions to its chat manually.": "Назначение задачи не запускает агента. Задание нужно передать в его чат вручную.",
+  "Discard unsaved changes?": "Отказаться от несохранённых изменений?",
+  "Discard changes": "Не сохранять",
+  "Some changes could not be saved because of a save error or a conflict with an external edit. If you continue, they will be lost.": "Часть изменений не удалось сохранить из-за ошибки сохранения или конфликта с правкой извне. Если продолжить, они будут потеряны.",
 } as const;
 
 export type Message = keyof typeof ru;

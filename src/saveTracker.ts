@@ -21,8 +21,24 @@ export function registerFlusher(flush: () => void): () => void {
   return () => flushers.delete(flush);
 }
 
-/** Flushes all pending saves and waits for all in-flight saves to finish. */
-export async function flushAll(): Promise<void> {
+const unsavedChecks = new Set<() => boolean>();
+
+/**
+ * Registers a check that reports changes which could not be saved
+ * (a failed save or an editing conflict). Returns an unregister callback.
+ */
+export function registerUnsavedCheck(check: () => boolean): () => void {
+  unsavedChecks.add(check);
+  return () => unsavedChecks.delete(check);
+}
+
+/**
+ * Flushes all pending saves and waits for all in-flight saves to finish.
+ * Resolves to false when some changes are still unsaved, so the caller must not discard them silently.
+ */
+export async function flushAll(): Promise<boolean> {
   flushers.forEach((flush) => flush());
-  await Promise.allSettled([...pending]);
+  // Saves can chain further saves (for example, edits made while a save was running).
+  while (pending.size > 0) await Promise.allSettled([...pending]);
+  return ![...unsavedChecks].some((check) => check());
 }

@@ -185,7 +185,7 @@ pub fn execute(arguments:Vec<String>)->Result<Value,String>{
                 let agent=people.as_ref().unwrap().iter().find(|p|p.id==agent_id).ok_or_else(||format!("Participant not found: {agent_id}"))?;
                 if agent.kind!="agent"{return Err(format!("Task is assigned to {agent_id}, who is not an agent. Only participants of type agent can claim tasks"));}
                 let session=args.need("session")?; if session.chars().count()>120{return Err("Session name is too long".into());}
-                let lease=agents::unique();token=Some(lease.clone());
+                let lease=agents::secret()?;token=Some(lease.clone());
                 task["assigneeId"]=json!(agent.id);task["claim"]=json!({"assigneeId":agent.id,"sessionId":session,"token":lease,"id":agents::unique(),"startedAt":agents::now()});
                 task["readyForReview"]=json!(false);task.as_object_mut().unwrap().remove("question");
                 task["updatedAt"]=json!(agents::now()); move_task(v,col,index,"inProgress");
@@ -257,6 +257,19 @@ pub fn run(){
         assert!(f.run(&["tasks","report","TT-1","--session","s1","--token",token,"--file",path]).is_err());
         let lease2=f.run(&["tasks","claim","TT-1","--agent","codex","--session","s1"]).unwrap();
         assert!(f.run(&["tasks","submit","TT-1","--session","s1","--token",lease2["token"].as_str().unwrap()]).is_err());
+    }
+    #[test] fn visible_claim_id_cannot_be_used_as_token(){
+        let f=Fixture::new();
+        f.run(&["tasks","create","--project","test","--title","Secret","--assignee","codex"]).unwrap();
+        let lease=f.run(&["tasks","claim","TT-1","--session","s1"]).unwrap();
+        let token=lease["token"].as_str().unwrap();
+        assert_eq!(token.len(),32);
+        let shown=f.run(&["tasks","show","TT-1"]).unwrap();
+        let id=shown["task"]["claim"]["id"].as_str().unwrap();
+        assert!(shown["task"]["claim"]["token"].is_null());
+        assert_ne!(id,token);
+        assert!(f.run(&["tasks","ask","TT-1","--session","s1","--token",id,"--message","Hi"]).is_err());
+        assert_ne!(agents::unique(),agents::unique());
     }
     #[test] fn decode_text_handles_bom_and_rejects_non_utf8(){
         assert_eq!(decode_text("\u{FEFF}Отчёт".as_bytes().to_vec(),"file").unwrap(),"Отчёт");

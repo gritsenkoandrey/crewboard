@@ -4,7 +4,7 @@ import Icon from "./Icon";
 import { forwardRef, useImperativeHandle, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { getDocument, saveDocument } from "../api";
 import { handleMarkdownClick, renderMarkdown } from "../markdown";
-import { registerFlusher, trackSave } from "../saveTracker";
+import { registerFlusher, registerUnsavedCheck, trackSave } from "../saveTracker";
 import ConfirmDialog from "./ConfirmDialog";
 import MarkdownEditor from "./MarkdownEditor";
 import DocumentReadingPane from "./DocumentReadingPane";
@@ -127,8 +127,10 @@ const Docs = forwardRef<DocsHandle, { projectId: string; documentId: string; onS
   // Flush unsaved edits immediately when leaving the tab or project, or closing the window.
   useEffect(() => {
     const unregister = registerFlusher(() => { void flush(); });
+    const unregisterCheck = registerUnsavedCheck(() => conflict.current || latest.current !== saved.current);
     return () => {
       unregister();
+      unregisterCheck();
       flush();
     };
   }, [flush]);
@@ -221,7 +223,7 @@ const Docs = forwardRef<DocsHandle, { projectId: string; documentId: string; onS
                 )}
               </div>
             ) : (
-              <article className="markdown" onClick={(e) => handleMarkdownClick(e, setError)} dangerouslySetInnerHTML={{ __html: html }} />
+              <article className="markdown" onClick={(e) => handleMarkdownClick(e, setError)} onAuxClick={(e) => handleMarkdownClick(e, setError)} dangerouslySetInnerHTML={{ __html: html }} />
             )}
           </div>
         )}

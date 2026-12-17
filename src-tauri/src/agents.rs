@@ -3,6 +3,7 @@ use serde::{Serialize, Deserialize};
 use serde_json::{Value,json};
 use std::path::{Path,PathBuf};
 use std::fs;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
@@ -11,7 +12,19 @@ use tauri_plugin_opener::OpenerExt;
 #[serde(rename_all="camelCase")]
 pub struct Participant { pub id: String, pub name: String, pub kind: String }
 pub(crate) fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
-pub(crate) fn unique() -> String { format!("{:x}-{:x}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos(),std::process::id()) }
+/// Unique (not secret) identifier. The counter keeps two calls within one clock tick distinct
+/// (Windows clock resolution is 100 ns).
+pub(crate) fn unique() -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{:x}-{:x}-{n:x}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos(), std::process::id())
+}
+/// Unpredictable 128-bit value for claim tokens: knowing the time, pid or claim id must not reveal it.
+pub(crate) fn secret() -> CmdResult<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| format!("Failed to generate a token: {e}"))?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
 pub(crate) fn participants(root: &Path) -> CmdResult<Vec<Participant>> {
     let _lock=storage::lock(root,"participants.lock")?;
     match fs::read_to_string(root.join("participants.json")) {

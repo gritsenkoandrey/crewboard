@@ -225,7 +225,10 @@ pub fn reorder_documents(app: AppHandle, id: String, document_ids: Vec<String>) 
 #[tauri::command]
 pub fn get_document(app: AppHandle, id: String, document_id: String) -> CmdResult<DocumentContent> {
     let _lock = LOCK.lock().map_err(|e| e.to_string())?;
-    content_in(&project_dir(&app, &id)?, &document_id)
+    let content = content_in(&project_dir(&app, &id)?, &document_id)?;
+    // Images next to a linked document live outside the data folder.
+    crate::allow_assets(&app, Path::new(&content.dir));
+    Ok(content)
 }
 #[tauri::command]
 pub fn save_document(app: AppHandle, id: String, document_id: String, text: String, base_text: String) -> CmdResult<String> {

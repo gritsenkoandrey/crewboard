@@ -25,6 +25,7 @@ import ProjectList from "./components/ProjectList";
 import ProjectPage from "./components/ProjectPage";
 import WelcomeScreen from "./components/WelcomeScreen";
 import AmbientBackground from "./components/AmbientBackground";
+import ConfirmDialog from "./components/ConfirmDialog";
 import type { Project } from "./types";
 
 function applyProjectOrder(projects: Project[], ids: string[]): Project[] {
@@ -46,6 +47,8 @@ export default function App() {
   const [reloadKey, setReloadKey] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Action postponed because some changes could not be saved; runs only after the user agrees to discard them.
+  const [discardConfirm, setDiscardConfirm] = useState<{ action: () => void } | null>(null);
 
   const ready = !!info?.path && !info.missing;
   const projectBusy = deletingProject || restoringProject;
@@ -55,12 +58,18 @@ export default function App() {
   }, []);
 
   // Flush pending and unfinished saves before closing the window.
-  // Tauri waits for the handler to finish before closing the window.
+  // Tauri waits for the handler to finish before closing the window. If something
+  // could not be saved, keep the window open and ask before discarding the changes.
   useEffect(() => {
     let unlisten: Promise<(() => void) | undefined>;
     try {
-      unlisten = getCurrentWindow()
-        .onCloseRequested(() => flushAll())
+      const appWindow = getCurrentWindow();
+      unlisten = appWindow
+        .onCloseRequested(async (event) => {
+          if (await flushAll()) return;
+          event.preventDefault();
+          setDiscardConfirm({ action: () => void appWindow.destroy() });
+        })
         .catch(() => undefined);
     } catch {
       // Outside a Tauri window (for example, in a browser), there is no window event to subscribe to.
@@ -99,14 +108,22 @@ export default function App() {
     }
   }
 
+  /** Saves everything before leaving the open project; asks before discarding changes that failed to save. */
+  async function leaveSafely(action: () => void) {
+    if (await flushAll()) action();
+    else setDiscardConfirm({ action });
+  }
+
   async function chooseFolder() {
     setError(null);
     await run(async () => {
       const path = await pickFolder(info?.path ?? undefined);
       if (!path) return;
-      setInfo(await setDataDir(path));
-      setOpenId(null);
-      setDeletedProject(null);
+      await leaveSafely(() => void run(async () => {
+        setInfo(await setDataDir(path));
+        setOpenId(null);
+        setDeletedProject(null);
+      }));
     });
   }
 
@@ -199,7 +216,7 @@ export default function App() {
     <div className={`app${showProjectLibrary ? " app--project-library" : ""}`} aria-busy={projectBusy}>
       {showProjectLibrary && <AmbientBackground variant="projects" />}
       <header className="topbar" inert={projectBusy}>
-        <button className="logo" onClick={() => setOpenId(null)}>
+        <button className="logo" onClick={() => void leaveSafely(() => setOpenId(null))}>
           Crewboard
         </button>
         <div className="data-dir muted" title={info.path ?? ""}>
@@ -226,6 +243,10 @@ export default function App() {
           </button>
         </div>
       )}
+      {discardConfirm && <ConfirmDialog title={t("Discard unsaved changes?")} confirmLabel={t("Discard changes")} danger focusCancel
+        onCancel={() => setDiscardConfirm(null)} onConfirm={() => { const { action } = discardConfirm; setDiscardConfirm(null); action(); }}>
+        <p>{t("Some changes could not be saved because of a save error or a conflict with an external edit. If you continue, they will be lost.")}</p>
+      </ConfirmDialog>}
       {agentSettings && <AgentSettings onClose={() => setAgentSettings(false)} />}
       {deletingProject && <div className="project-deletion-status" role="status">{t("Moving project to the Recycle Bin…")}</div>}
       {restoringProject && <div className="project-deletion-status" role="status">{t("Restoring project…")}</div>}
@@ -242,7 +263,7 @@ export default function App() {
           <ProjectPage
             key={openProject.id}
             project={openProject}
-            onBack={() => setOpenId(null)}
+            onBack={() => void leaveSafely(() => setOpenId(null))}
             onRename={(name) => run(async () => replaceProject(await renameProject(openProject.id, name)))}
             onChangeCover={() => changeCover(openProject.id)}
             onRemoveCover={() => deleteCover(openProject.id)}

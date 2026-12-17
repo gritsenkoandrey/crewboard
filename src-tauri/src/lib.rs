@@ -78,6 +78,25 @@ pub(crate) fn data_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     }
 }
 
+/// Lets the webview load files (covers, Markdown images) from this folder through the asset protocol.
+/// The static scope is empty: only the data folder and folders of linked documents are readable.
+pub(crate) fn allow_assets(app: &AppHandle, dir: &Path) {
+    let _ = app.asset_protocol_scope().allow_directory(dir, true);
+}
+
+/// The window may only show the application itself. Anything else (a form or link in
+/// agent-written Markdown) must not replace the UI; external links go through the opener.
+fn is_app_url(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "tauri" => true,
+        "http" | "https" => {
+            url.host_str() == Some("tauri.localhost")
+                || (cfg!(debug_assertions) && url.host_str() == Some("localhost") && url.port() == Some(1420))
+        }
+        _ => url.as_str() == "about:blank",
+    }
+}
+
 #[tauri::command]
 fn get_data_dir(app: AppHandle) -> CmdResult<DataDirInfo> {
     let config = read_config(&app)?;
@@ -100,6 +119,7 @@ fn set_data_dir(app: AppHandle, path: String) -> CmdResult<DataDirInfo> {
     }
     let projects = projects::projects_root(&dir);
     fs::create_dir_all(&projects).map_err(|e| format!("Failed to create {}: {e}", projects.display()))?;
+    allow_assets(&app, &dir);
     write_config(&app, &Config { data_dir: Some(dir) })?;
     Ok(DataDirInfo { path: Some(path), missing: false })
 }
@@ -112,8 +132,16 @@ pub fn run() {
         .setup(|app| {
             #[cfg(windows)]
             window_chrome::init(app);
+            if let Ok(dir) = data_dir(app.handle()) {
+                allow_assets(app.handle(), &dir);
+            }
             Ok(())
         })
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("navigation-guard")
+                .on_navigation(|_webview, url| is_app_url(url))
+                .build(),
+        )
         // A second application launch brings the existing window to the foreground,
         // preventing two instances from writing to the same files.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
