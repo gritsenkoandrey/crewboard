@@ -756,6 +756,18 @@ export default function Board({ projectId, projectDir, actionsTarget }: { projec
           key={openTask.id}
           task={openTask}
           taskCode={taskCode(current.taskPrefix, openTask.number)}
+          projectId={projectId}
+          beforeCopy={async () => {
+            await saveQueue.current;
+            if (saveFailed.current) throw new Error(t("Resolve the board save error first"));
+            const board = boardRef.current;
+            const col = board && findColumn(board, openTask.id);
+            const saved = board && col && board[col].find((item) => item.id === openTask.id);
+            if (!saved || col === "done" || saved.claim || saved.archived || saved.readyForReview ||
+                saved.assigneeId !== openTask.assigneeId || saved.number !== openTask.number) {
+              throw new Error(t("Task changed. Check the task and try again."));
+            }
+          }}
           column={openColumn}
           columns={COLUMNS.map((column) => ({ ...column, title: t(column.title) }))}
           projectDir={projectDir}

@@ -69,6 +69,13 @@ fn write_config(app: &AppHandle, config: &Config) -> CmdResult<()> {
     write_atomic(&config_path(app)?, &text)
 }
 
+#[tauri::command]
+fn agent_prompt_paths(app: AppHandle) -> CmdResult<(Option<PathBuf>, PathBuf)> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let cli = exe.with_file_name(format!("crewboard-cli{}", std::env::consts::EXE_SUFFIX));
+    Ok((cli.is_file().then_some(cli), data_dir(&app)?))
+}
+
 /// Current data folder. Returns an error if it is not selected or is unavailable.
 pub(crate) fn data_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     match read_config(app)?.data_dir {
@@ -161,6 +168,7 @@ pub fn run() {
             agents::open_source_dir,
             agents::release_task,
             get_data_dir,
+            agent_prompt_paths,
             set_data_dir,
             projects::list_projects,
             projects::move_project,

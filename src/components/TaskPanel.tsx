@@ -1,5 +1,7 @@
 import { useI18n } from "../i18n";
 import Icon from "./Icon";
+import { agentPromptPaths } from "../api";
+import { agentPrompt } from "../agentPrompt";
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { handleMarkdownClick, renderMarkdown } from "../markdown";
 import { registerFlusher } from "../saveTracker";
@@ -14,6 +16,8 @@ export type TaskPatch = Partial<Pick<Task, "title" | "description" | "labels" | 
 interface Props {
   task: Task;
   taskCode: string;
+  projectId: string;
+  beforeCopy: () => Promise<void>;
   column: ColumnId;
   columns: { id: ColumnId; title: string }[];
   /** Project folder used to resolve relative image paths in the description. */
@@ -44,6 +48,8 @@ const AUTOSAVE_MS = 500;
 export default function TaskPanel({
   task,
   taskCode,
+  projectId,
+  beforeCopy,
   column,
   columns,
   projectDir,
@@ -145,6 +151,31 @@ export default function TaskPanel({
       flush();
     };
   }, [flush]);
+
+  const agent = participants.find((p) => p.id === task.assigneeId && p.kind === "agent");
+  const [copyState, setCopyState] = useState<"idle" | "busy" | "copied">("idle");
+  useEffect(() => {
+    if (copyState !== "copied") return;
+    const reset = window.setTimeout(() => setCopyState("idle"), 2000);
+    return () => window.clearTimeout(reset);
+  }, [copyState]);
+
+  async function copyPrompt() {
+    if (!agent) return;
+    setCopyState("busy");
+    setError(null);
+    try {
+      flush();
+      await beforeCopy();
+      const [cli, data] = await agentPromptPaths();
+      if (!cli) throw new Error(t("Place crewboard-cli next to the Crewboard executable."));
+      await navigator.clipboard.writeText(agentPrompt(locale, cli, data, projectId, taskCode, agent.id));
+      setCopyState("copied");
+    } catch (e) {
+      setCopyState("idle");
+      setError(t("Failed to copy text: {error}", { error: String(e) }));
+    }
+  }
 
   // Resize the title input to fit its text.
   useLayoutEffect(() => {
@@ -249,6 +280,14 @@ export default function TaskPanel({
                   {participants.map((p) => <option key={p.id} value={p.id}>{p.name}{p.kind === "agent" ? t(" · agent") : ""}</option>)}
                 </select>
               </div>
+              {agent && task.number != null && !task.archived && column !== "done" && !task.claim && !task.readyForReview && (
+                <div className="agent-session">
+                  <button type="button" className="link-btn" disabled={copyState === "busy"}
+                    aria-live="polite" onClick={copyPrompt}>
+                    {copyState === "copied" ? t("Prompt copied") : t("Copy prompt for {agent}", { agent: agent.name })}
+                  </button>
+                </div>
+              )}
               {task.claim && <div className="agent-session">
                 <span className="muted">{t("Session: {session}", { session: task.claim.sessionId })}</span>
                 <button className="link-btn" onClick={() => { flush(); setReleaseConfirm(true); }}>{t("Release task")}</button>

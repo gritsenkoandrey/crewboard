@@ -147,6 +147,10 @@ Diagnostic messages from Rust and the agent CLI remain in English in both interf
 
 ## Working with agents
 
+Assign a task to an agent and click **Copy prompt for Codex** under **Assignee**.
+The button shows the selected agent’s name. Paste the prompt into the agent’s chat and send it.
+[See an example and when the button appears](docs/agent-workflow.md#copy-a-prompt).
+
 Build the CLI separately from the desktop app:
 
 ```powershell

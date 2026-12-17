@@ -10,6 +10,10 @@ export interface DataDirInfo {
   missing: boolean;
 }
 
+export function agentPromptPaths(): Promise<[string | null, string]> {
+  return invoke("agent_prompt_paths");
+}
+
 export function getDataDir(): Promise<DataDirInfo> {
   return invoke("get_data_dir");
 }

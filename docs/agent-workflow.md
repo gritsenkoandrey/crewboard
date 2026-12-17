@@ -142,9 +142,32 @@ Participants and sourceDir organize local work; they are not authenticated accou
 All processes run with the user's permissions. There is no MCP server, cloud API,
 automatic agent launching, or task queue.
 
-## Example prompt for the agent chat
+## Copy a prompt
 
-Replace `<cli-path>` with `$tt` and `<data-folder>` with the selected data folder.
-Substitute your project ID and task code. The assignee can be omitted because claim reads it from the task.
+1. Open a task and assign it to an agent such as Codex.
+2. Under **Assignee**, click **Copy prompt for Codex**. The button shows the selected agent’s name.
+3. When **Prompt copied** appears, paste the text into the agent’s chat and send it.
 
-> Use the Crewboard CLI at <cli-path> with --data-dir <data-folder>. Read TT-24 in project task-track and claim it with a unique session name. Work in sourceDir from the response. Do not edit board.json directly. After finishing, pass a Markdown report to report through stdin (`--file -`) without creating files, then submit the task for review using submit. If anything is unclear, use ask and ask me in this chat. Do not move the task to Done.
+Crewboard fills in the CLI and data folder paths, project ID, task code, and agent ID.
+The prompt uses the interface language. The agent reads the task description through the CLI.
+Copying the prompt doesn't start the agent or claim the task.
+
+**If the button is missing**, check that the task has a number and the assignee is an agent.
+The button is hidden for archived tasks, tasks in Done, tasks awaiting review, and tasks with an active session.
+
+**If Crewboard can't find the CLI**, place `crewboard-cli.exe` next to `crewboard.exe`.
+For a development build, run `npm run agent:build` from the repository root.
+
+### Example copied prompt
+
+```text
+Use Crewboard CLI: D:\Apps\Crewboard\crewboard-cli.exe
+--data-dir D:\CrewboardData
+
+Read task DEMO-24 in project demo.
+Use claim as codex with a unique session name.
+Work in sourceDir from the response. Do not edit board.json directly.
+If anything is unclear, use ask and ask me in chat.
+Verify the result, send a Markdown report via report (--file -) and submit for review using submit.
+Do not move the task to Done.
+```
